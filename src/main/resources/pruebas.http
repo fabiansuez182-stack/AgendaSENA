@@ -1,0 +1,73 @@
+### 1. Registrar un Ambiente Exitoso (Regla 4: Activo)
+POST http://localhost:8080/api/ambientes
+Content-Type: application/json
+
+{
+  "nombre": "Laboratorio de Software C",
+  "tipo": "LABORATORIO",
+  "capacidad": 30,
+  "activo": true
+}
+
+### 2. Listar todos los ambientes
+GET http://localhost:8080/api/ambientes
+
+### 3. Crear Reserva Exitosa (De 10:00 a 12:00 - No se cruza con Alejandro que va de 08:00 a 10:00)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Edwin Rozo",
+  "inicio": "2026-06-25T10:00:00",
+  "fin": "2026-06-25T12:00:00",
+  "numeroAprendices": 15
+}
+
+### 4. ERROR: Regla 1 - Solapamiento de Horario (Germán intenta meterse de 11:00 a 13:00 en el mismo Ambiente 1)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Germán Angarita",
+  "inicio": "2026-06-25T11:00:00",
+  "fin": "2026-06-25T13:00:00",
+  "numeroAprendices": 15
+}
+
+### 5. ERROR: Regla 2 - Capacidad Superada (Código 400)
+# Intenta meter 40 aprendices en la Sala 1 que solo tiene capacidad para 25
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Alejandro Giraldo",
+  "inicio": "2026-06-26T08:00:00",
+  "fin": "2026-06-26T10:00:00",
+  "numeroAprendices": 40
+}
+
+### 6. ERROR: Regla 4 - Ambiente Inactivo (Código 400)
+# Intenta reservar en el Ambiente 4 (que cargamos en data.sql con activo = false)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 4 },
+  "nombreInstructor": "Edwin Rozo",
+  "inicio": "2026-06-26T08:00:00",
+  "fin": "2026-06-26T10:00:00",
+  "numeroAprendices": 8
+}
+
+### 7. Consultar Ambientes Disponibles
+GET http://localhost:8080/api/ambientes/disponibles?inicio=2026-06-25T09:00:00&fin=2026-06-25T11:00:00
+
+### 8. Reporte de Ocupación Institucional del día
+GET http://localhost:8080/api/reportes/ocupacion?fecha=2026-06-25
+
+### 9. Cancelar una Reserva Exitosa (Regla 6)
+# Cancela la reserva con ID 2 (La de Germán Angarita que está activa en data.sql)
+PATCH http://localhost:8080/api/reservas/2/cancelar
