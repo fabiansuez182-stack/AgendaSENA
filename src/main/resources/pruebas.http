@@ -1,4 +1,13 @@
-### 1. Registrar un Ambiente Exitoso (Regla 4: Activo)
+### ============================================================
+###   PRUEBAS COMPLETAS - AGENDASENA
+###   Cobertura: 7 reglas de negocio (éxito + error)
+### ============================================================
+
+### ─────────────────────────────────────────────────
+### 1. AMBIENTES
+### ─────────────────────────────────────────────────
+
+### 1.1 Registrar ambiente exitoso
 POST http://localhost:8080/api/ambientes
 Content-Type: application/json
 
@@ -9,10 +18,35 @@ Content-Type: application/json
   "activo": true
 }
 
-### 2. Listar todos los ambientes
+### 1.2 ERROR: Registrar ambiente sin nombre
+POST http://localhost:8080/api/ambientes
+Content-Type: application/json
+
+{
+  "tipo": "SALA",
+  "capacidad": 20,
+  "activo": true
+}
+
+### 1.3 ERROR: Registrar ambiente con capacidad 0
+POST http://localhost:8080/api/ambientes
+Content-Type: application/json
+
+{
+  "nombre": "Sala Inválida",
+  "tipo": "SALA",
+  "capacidad": 0,
+  "activo": true
+}
+
+### 1.4 Listar ambientes activos (solo activos)
 GET http://localhost:8080/api/ambientes
 
-### 3. Crear Reserva Exitosa (De 10:00 a 12:00 - No se cruza con Alejandro que va de 08:00 a 10:00)
+### ─────────────────────────────────────────────────
+### 2. REGLA 1 - Sin cruces de horario
+### ─────────────────────────────────────────────────
+
+### 2.1 ÉXITO: Reserva que NO se solapa (10:00-12:00, existe 08:00-10:00)
 POST http://localhost:8080/api/reservas
 Content-Type: application/json
 
@@ -24,7 +58,7 @@ Content-Type: application/json
   "numeroAprendices": 15
 }
 
-### 4. ERROR: Regla 1 - Solapamiento de Horario (Germán intenta meterse de 11:00 a 13:00 en el mismo Ambiente 1)
+### 2.2 ERROR: Solapamiento parcial (11:00-13:00 se cruza con 10:00-12:00)
 POST http://localhost:8080/api/reservas
 Content-Type: application/json
 
@@ -36,8 +70,23 @@ Content-Type: application/json
   "numeroAprendices": 15
 }
 
-### 5. ERROR: Regla 2 - Capacidad Superada (Código 400)
-# Intenta meter 40 aprendices en la Sala 1 que solo tiene capacidad para 25
+### 2.3 ERROR: Solapamiento total (nueva reserva envuelve a existente)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Germán Angarita",
+  "inicio": "2026-06-25T09:00:00",
+  "fin": "2026-06-25T12:00:00",
+  "numeroAprendices": 15
+}
+
+### ─────────────────────────────────────────────────
+### 3. REGLA 2 - Capacidad
+### ─────────────────────────────────────────────────
+
+### 3.1 ÉXITO: Capacidad justa (25 aprendices, ambiente 1 capacidad 25)
 POST http://localhost:8080/api/reservas
 Content-Type: application/json
 
@@ -46,11 +95,78 @@ Content-Type: application/json
   "nombreInstructor": "Alejandro Giraldo",
   "inicio": "2026-06-26T08:00:00",
   "fin": "2026-06-26T10:00:00",
+  "numeroAprendices": 25
+}
+
+### 3.2 ERROR: Capacidad superada (40 > 25)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Alejandro Giraldo",
+  "inicio": "2026-06-27T08:00:00",
+  "fin": "2026-06-27T10:00:00",
   "numeroAprendices": 40
 }
 
-### 6. ERROR: Regla 4 - Ambiente Inactivo (Código 400)
-# Intenta reservar en el Ambiente 4 (que cargamos en data.sql con activo = false)
+### ─────────────────────────────────────────────────
+### 4. REGLA 3 - Horario institucional (6:00-22:00, 1-4h)
+### ─────────────────────────────────────────────────
+
+### 4.1 ÉXITO: Reserva en horario válido (07:00-10:00)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 2 },
+  "nombreInstructor": "Carlos Pérez",
+  "inicio": "2026-06-26T07:00:00",
+  "fin": "2026-06-26T10:00:00",
+  "numeroAprendices": 10
+}
+
+### 4.2 ERROR: Fuera del horario institucional (inicio 05:00)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 2 },
+  "nombreInstructor": "Carlos Pérez",
+  "inicio": "2026-06-26T05:00:00",
+  "fin": "2026-06-26T07:00:00",
+  "numeroAprendices": 10
+}
+
+### 4.3 ERROR: Excede duración máxima (5 horas)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 2 },
+  "nombreInstructor": "Carlos Pérez",
+  "inicio": "2026-06-26T09:00:00",
+  "fin": "2026-06-26T14:00:00",
+  "numeroAprendices": 10
+}
+
+### 4.4 ERROR: Duración menor a 1 hora
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 2 },
+  "nombreInstructor": "Carlos Pérez",
+  "inicio": "2026-06-26T10:00:00",
+  "fin": "2026-06-26T10:30:00",
+  "numeroAprendices": 10
+}
+
+### ─────────────────────────────────────────────────
+### 5. REGLA 4 - Ambientes inactivos
+### ─────────────────────────────────────────────────
+
+### 5.1 ERROR: Ambiente inactivo (id=4, activo=false)
 POST http://localhost:8080/api/reservas
 Content-Type: application/json
 
@@ -62,12 +178,125 @@ Content-Type: application/json
   "numeroAprendices": 8
 }
 
-### 7. Consultar Ambientes Disponibles
+### ─────────────────────────────────────────────────
+### 6. REGLA 5 - Límite 3 reservas activas/día/instructor
+### ─────────────────────────────────────────────────
+
+### 6.1-6.3: Instructor "Límite Test" hace 3 reservas en el mismo día
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 2 },
+  "nombreInstructor": "Límite Test",
+  "inicio": "2026-06-28T06:00:00",
+  "fin": "2026-06-28T08:00:00",
+  "numeroAprendices": 5
+}
+
+### 6.2 Segunda reserva del mismo día
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 3 },
+  "nombreInstructor": "Límite Test",
+  "inicio": "2026-06-28T09:00:00",
+  "fin": "2026-06-28T11:00:00",
+  "numeroAprendices": 10
+}
+
+### 6.3 Tercera reserva del mismo día
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Límite Test",
+  "inicio": "2026-06-28T14:00:00",
+  "fin": "2026-06-28T16:00:00",
+  "numeroAprendices": 15
+}
+
+### 6.4 ERROR: Cuarta reserva del mismo día (debe rechazar)
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 2 },
+  "nombreInstructor": "Límite Test",
+  "inicio": "2026-06-28T17:00:00",
+  "fin": "2026-06-28T19:00:00",
+  "numeroAprendices": 5
+}
+
+### ─────────────────────────────────────────────────
+### 7. REGLA 6 - Cancelación
+### ─────────────────────────────────────────────────
+
+### 7.1 Cancelar reserva existente (reserva 2, futuro suficiente)
+PATCH http://localhost:8080/api/reservas/2/cancelar
+
+### 7.2 ERROR: Cancelar reserva ya cancelada (la 2 ya se canceló)
+PATCH http://localhost:8080/api/reservas/2/cancelar
+
+### 7.3 ERROR: Cancelar reserva inexistente
+PATCH http://localhost:8080/api/reservas/999/cancelar
+
+### ─────────────────────────────────────────────────
+### 8. REGLA 7 - No reservar en pasado
+### ─────────────────────────────────────────────────
+
+### 8.1 ERROR: Reserva con fecha en el pasado
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Alejandro Giraldo",
+  "inicio": "2025-01-01T10:00:00",
+  "fin": "2025-01-01T12:00:00",
+  "numeroAprendices": 15
+}
+
+### ─────────────────────────────────────────────────
+### 9. ERROR: Regla inicio < fin
+### ─────────────────────────────────────────────────
+
+### 9.1 ERROR: inicio después de fin
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 },
+  "nombreInstructor": "Alejandro Giraldo",
+  "inicio": "2026-07-01T14:00:00",
+  "fin": "2026-07-01T12:00:00",
+  "numeroAprendices": 15
+}
+
+### ─────────────────────────────────────────────────
+### 10. ERROR: JSON malformado
+### ─────────────────────────────────────────────────
+
+### 10.1 ERROR: JSON inválido
+POST http://localhost:8080/api/reservas
+Content-Type: application/json
+
+{
+  "ambiente": { "id": 1 }
+  "nombreInstructor": "JSON malo"
+}
+
+### ─────────────────────────────────────────────────
+### 11. CONSULTAS
+### ─────────────────────────────────────────────────
+
+### 11.1 Ambientes disponibles en rango
 GET http://localhost:8080/api/ambientes/disponibles?inicio=2026-06-25T09:00:00&fin=2026-06-25T11:00:00
 
-### 8. Reporte de Ocupación Institucional del día
-GET http://localhost:8080/api/reportes/ocupacion?fecha=2026-06-25
+### 11.2 Reservas de un ambiente en una fecha
+GET http://localhost:8080/api/ambientes/1/reservas?fecha=2026-06-25
 
-### 9. Cancelar una Reserva Exitosa (Regla 6)
-# Cancela la reserva con ID 2 (La de Germán Angarita que está activa en data.sql)
-PATCH http://localhost:8080/api/reservas/2/cancelar
+### 11.3 Reporte de ocupación del día
+GET http://localhost:8080/api/reportes/ocupacion?fecha=2026-06-25

@@ -35,7 +35,7 @@ public class AgendaService {
     }
 
     public List<Ambiente> listarAmbientes() {
-        return ambienteRepository.findAll();
+        return ambienteRepository.findByActivoTrue();
     }
 
     // --- CREAR RESERVA (CON LAS 7 REGLAS DE NEGOCIO) ---
@@ -47,6 +47,11 @@ public class AgendaService {
         // Regla 4: Ambientes inactivos
         if (!ambiente.getActivo()) {
             throw new BadRequestException("No se puede reservar un ambiente inactivo.");
+        }
+
+        // Validar que la fecha de inicio sea anterior a la fecha de fin
+        if (!reserva.getInicio().isBefore(reserva.getFin())) {
+            throw new BadRequestException("La fecha de inicio debe ser anterior a la fecha de fin.");
         }
 
         // Regla 7: No se reserva en el pasado
@@ -122,6 +127,9 @@ public class AgendaService {
 
     // --- CONSULTA CLAVE: AMBIENTES DISPONIBLES EN UN RANGO DE TIEMPO ---
     public List<Ambiente> listarAmbientesDisponibles(LocalDateTime inicio, LocalDateTime fin) {
+        if (inicio.isAfter(fin) || inicio.equals(fin)) {
+            throw new BadRequestException("La fecha de inicio debe ser anterior a la fecha de fin.");
+        }
         List<Ambiente> todosLosAmbientes = ambienteRepository.findByActivoTrue();
         List<Ambiente> disponibles = new ArrayList<>();
 

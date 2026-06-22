@@ -3,6 +3,7 @@ package com.sena.agendasena.controller;
 import com.sena.agendasena.model.Ambiente;
 import com.sena.agendasena.model.Reserva;
 import com.sena.agendasena.service.AgendaService;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +26,7 @@ public class AgendaController {
 
     // 1. Registrar un ambiente -> POST /api/ambientes
     @PostMapping("/ambientes")
-    public ResponseEntity<Ambiente> registrarAmbiente(@RequestBody Ambiente ambiente) {
+    public ResponseEntity<Ambiente> registrarAmbiente(@Valid @RequestBody Ambiente ambiente) {
         Ambiente nuevoAmbiente = agendaService.registrarAmbiente(ambiente);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevoAmbiente);
     }
@@ -38,7 +39,7 @@ public class AgendaController {
 
     // 3. Crear una reserva aplicando TODAS las reglas -> POST /api/reservas
     @PostMapping("/reservas")
-    public ResponseEntity<Reserva> crearReserva(@RequestBody Reserva reserva) {
+    public ResponseEntity<Reserva> crearReserva(@Valid @RequestBody Reserva reserva) {
         Reserva nuevaReserva = agendaService.crearReserva(reserva);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevaReserva);
     }

@@ -1,37 +1,110 @@
-#  Sistema de Gestión de Agendamiento SENA (AgendaSENA)
+# Sistema de Gestión de Agendamiento SENA (AgendaSENA)
 
-Este proyecto consiste en una API REST desarrollada con **Spring Boot** para gestionar la reserva de ambientes de formación (salas, laboratorios y auditorios), garantizando el estricto cumplimiento de las reglas de negocio institucionales y previniendo conflictos de horarios.
+API REST desarrollada con **Spring Boot** para gestionar la reserva de ambientes de formación (salas, laboratorios y auditorios), garantizando el cumplimiento de las reglas de negocio institucionales.
 
 ---
 
-##  Tecnologías Utilizadas
+## Tecnologías Utilizadas
 
-* **Backend:** Java 25 (JDK 25.0.2)
+* **Backend:** Java 21
 * **Framework:** Spring Boot 3.4.10
 * **Persistencia:** Spring Data JPA / Hibernate
-* **Base de Datos:** H2 Database (En memoria, ideal para pruebas de simulación)
-* **Formatos de Intercambio:** JSON
-* **Pruebas de API:** Archivo nativo `.http` integrado en IntelliJ IDEA
+* **Base de Datos:** H2 (en memoria)
+* **Validación:** Bean Validation (Jakarta)
+* **Pruebas de API:** Archivo `pruebas.http` (compatible con IntelliJ IDEA, VS Code REST Client)
 
 ---
 
 ## Reglas de Negocio Implementadas
 
-El sistema valida de manera automatizada las siguientes condiciones antes de registrar cualquier reserva:
-1. **Regla 1 (Solapamiento):** No se permiten cruces de horarios en el mismo ambiente.
-2. **Regla 2 (Capacidad):** El número de aprendices no puede superar el límite del ambiente.
-3. **Regla 3 (Horario Institucional):** Reservas únicamente entre las 06:00 y las 22:00, con duración de 1 a 4 horas.
-4. **Regla 4 (Estado del Ambiente):** No se pueden reservar ambientes marcados como inactivos.
-5. **Regla 5 (Límite por Instructor):** Un instructor puede tener un máximo de 3 reservas activas por día.
-6. **Regla 6 (Cancelaciones):** Al cancelar, el espacio se libera inmediatamente.
-7. **Regla 7 (Validación Temporal):** No se permiten reservas con fechas en el pasado.
+1. **Sin cruces de horario:** No se permiten solapamientos parciales ni totales en el mismo ambiente.
+2. **Capacidad:** El número de aprendices no puede superar la capacidad del ambiente.
+3. **Horario institucional:** Reservas solo entre 06:00 y 22:00, con duración entre 1 y 4 horas.
+4. **Ambientes inactivos:** No se puede reservar un ambiente desactivado.
+5. **Límite por instructor:** Máximo 3 reservas activas por instructor en el mismo día.
+6. **Cancelación anticipada:** Solo se puede cancelar con al menos 2 horas antes del inicio. La reserva NO se elimina, cambia a estado CANCELADA.
+7. **Sin reservas en pasado:** La fecha de inicio debe ser posterior al momento actual.
 
 ---
 
-##  Instrucciones de Ejecución
+## Endpoints
 
-### Pasos para levantar el servidor local:
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| POST | `/api/ambientes` | Registrar un ambiente |
+| GET | `/api/ambientes` | Listar ambientes activos |
+| POST | `/api/reservas` | Crear una reserva (aplica TODAS las reglas) |
+| PATCH | `/api/reservas/{id}/cancelar` | Cancelar una reserva |
+| GET | `/api/ambientes/{id}/reservas?fecha=YYYY-MM-DD` | Reservas activas de un ambiente en una fecha |
+| GET | `/api/ambientes/disponibles?inicio=...&fin=...` | Ambientes libres en un rango de tiempo |
+| GET | `/api/reportes/ocupacion?fecha=YYYY-MM-DD` | Reporte de ocupación del día |
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone <https://github.com/fabiansuez182-stack/AgendaSENA.git>
+---
+
+## Instrucciones de Ejecución
+
+### Requisitos
+
+- JDK 21+
+- Maven (incluye wrapper `mvnw`)
+
+### Pasos
+
+```bash
+# Clonar el repositorio
+git clone https://github.com/fabiansuez182-stack/AgendaSENA.git
+cd AgendaSENA
+
+# Compilar y ejecutar
+./mvnw spring-boot:run
+```
+
+La aplicación iniciará en `http://localhost:8080`.
+
+### Consola H2
+
+Acceder a `http://localhost:8080/h2-console` con:
+- JDBC URL: `jdbc:h2:mem:agendasenadb`
+- Usuario: `sa`
+- Contraseña: *(vacío)*
+
+### Ejecutar pruebas
+
+Abrir `src/main/resources/pruebas.http` y ejecutar cada petición desde IntelliJ IDEA o VS Code (REST Client).
+
+---
+
+## Estructura del Proyecto
+
+```
+src/main/java/com/sena/agendasena/
+├── AgendasenaApplication.java       # Clase principal
+├── controller/
+│   └── AgendaController.java        # Controlador REST
+├── service/
+│   └── AgendaService.java           # Lógica de negocio (7 reglas)
+├── repository/
+│   ├── AmbienteRepository.java      # CRUD ambientes
+│   └── ReservaRepository.java       # Consultas personalizadas
+├── model/
+│   ├── Ambiente.java                # Entidad ambiente
+│   ├── Reserva.java                 # Entidad reserva
+│   ├── TipoAmbiente.java            # Enum SALA, LABORATORIO, AUDITORIO
+│   └── EstadoReserva.java           # Enum ACTIVA, CANCELADA, FINALIZADA
+└── exception/
+    ├── BadRequestException.java     # Error 400
+    ├── ConflictException.java       # Error 409
+    └── GlobalExceptionHandler.java  # Manejador centralizado
+```
+
+---
+
+## Criterios de Evaluación
+
+| Criterio | Peso |
+|----------|------|
+| Modelo de datos y relación JPA | 15% |
+| Reglas de negocio en servicio | 35% |
+| Endpoints disponibilidad y reporte | 20% |
+| Manejo de errores HTTP | 15% |
+| Calidad del código y README | 15% |
